@@ -30,6 +30,7 @@ const E=x=>String(x==null?'':x).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>
 const F=(k,l,ph,x='')=>`<label class="fl" for="su-${k}">${l}</label><input type="text" id="su-${k}" data-su="${k}" value="${E(D()[k])}" placeholder="${ph}" ${x}>`;
 const L=l=>`<span class="fl">${l}</span>`;
 const C=(k,o,one)=>`<div class="chw">${o.map(x=>`<button class="ch" data-a="${one?'su-one':'su-chip'}" data-v="${k}|${x}" aria-pressed="${one?D()[k]===x:has(k,x)}">${x}</button>`).join('')}</div>`;
+const SV=[['Spotify','#1DB954','--c3'],['Apple Music','linear-gradient(135deg,#fa2d48,#ff7a8a)','--c0']];
 const SW=[['Blue','#8ec5f0'],['Purple','#b79cf0'],['Pink','#f6a7c9'],['Red','#e5707a'],['Yellow','#f6d365'],['Green','#9ad88a'],['Orange','#f5a65b'],['White','#f4efe6']];
 
 const SUS=[
@@ -49,7 +50,9 @@ const SUS=[
 {ic:'film',bg:'--c2',t:'What they enjoy',h:'Movies, shows and hobbies make good conversation starters.',
  b:()=>F('movies','Favourite movies','e.g. Casablanca')+F('shows','Favourite TV shows','e.g. The Ed Sullivan Show')+F('hobbies','Hobbies','e.g. Knitting, cards, fishing')},
 {ic:'ban',bg:'--c1',t:'What to avoid',h:'We’ll keep these out of every playlist and memory prompt.',
- b:()=>F('avSongs','Songs to avoid','Song titles')+F('avMem','Memories to avoid','e.g. The old house')+L('Topics to avoid')+C('avTopics',['Hospitals','War','Losing a loved one','Loud or sudden sounds','Being left alone'])}];
+ b:()=>F('avSongs','Songs to avoid','Song titles')+F('avMem','Memories to avoid','e.g. The old house')+L('Topics to avoid')+C('avTopics',['Hospitals','War','Losing a loved one','Loud or sudden sounds','Being left alone'])},
+{ic:'music',bg:'--c4',t:'Connect your music',h:'Link a music service so songs can play. Optional, and you can do it later.',
+ b:()=>`<div style="margin-top:16px">${SV.map(x=>{const on=has('svc',x[0]);return `<button class="pc" data-a="su-svc" data-v="${x[0]}" style="background:var(${x[2]});box-shadow:var(--sh1)"><span class="av2" style="background:${x[1]};color:#fff">${I('music',24)}</span><div><b>${x[0]}</b><span>${on?'Connected':'Tap to connect'}</span></div><i class="ck" data-on="${on}">${on?I('check',14):''}</i></button>`}).join('')}</div><p class="mut" style="line-height:1.5">Demo only. These buttons don’t link a real account yet.</p>`}];
 
 function suView(){const i=s.su.step,n=SUS.length,t=SUS[i];
 return `<div class="top"><button class="ic" data-a="su-back" aria-label="Back">${I('back')}</button><span class="mut">Step ${i+1} of ${n}</span>${i?'<button class="btn" data-a="su-skip" style="padding:8px 14px">Skip</button>':'<span style="width:40px"></span>'}</div>
@@ -62,7 +65,7 @@ function suDone(){const d=D(),b=+d.born,n=(d.name||'').trim()||'your person',R=[
 const add=(ic,t,v)=>{if(v)R.push(`<div class="dev"><span class="ic">${I(ic,20)}</span><div><b>${t}</b><span class="mut">${E(v)}</span></div></div>`)};
 const art=[...(d.artists||[]),...(d.artistsTxt||'').split(',').map(x=>x.trim())].filter(Boolean);
 if(b>1900)add('music','Songs we’ll start from',`${b+13} to ${b+28}, their teens and twenties`);
-add('heart','Wedding song',d.wedding);add('globe','Languages',[...(d.langs||[]),d.langx].filter(Boolean).join(', '));
+add('heart','Wedding song',d.wedding);add('music','Music service',(d.svc||[]).join(', '));add('globe','Languages',[...(d.langs||[]),d.langx].filter(Boolean).join(', '));
 add('users','Favourite artists',art.join(', '));add('leaf','Loved doing',(d.does||[]).join(', '));
 add('ban','Keeping away from',[...(d.avTopics||[]),d.avSongs,d.avMem].filter(Boolean).join(', '));
 return `<div class="top"><button class="ic" data-a="su-back" aria-label="Back">${I('back')}</button><span class="mut">All done</span><span style="width:40px"></span></div>
@@ -98,6 +101,7 @@ else if(a==='su-skip'){u.step++;show()}
 else if(a==='su-back'){if(u.step===0)s.scr='pick';else u.step--;show()}
 else if(a==='su-finish')suFin();
 else if(a==='su-chip'){const[k,o]=v.split('|'),arr=D()[k]=D()[k]||[],i=arr.indexOf(o);i<0?arr.push(o):arr.splice(i,1);draw()}
+else if(a==='su-svc'){const arr=D().svc=D().svc||[],i=arr.indexOf(v);i<0?arr.push(v):arr.splice(i,1);draw();if(i<0)say('Demo only. No account is linked yet.')}
 else if(a==='su-one'){const[k,o]=v.split('|');D()[k]=D()[k]===o?'':o;draw()}});
 
 document.addEventListener('input',e=>{const k=e.target.dataset&&e.target.dataset.su;if(k&&s.su)s.su.d[k]=e.target.value});
