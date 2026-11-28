@@ -64,7 +64,7 @@ ${t.b()}
 function suDone(){const d=D(),b=+d.born,n=(d.name||'').trim()||'your person',R=[];
 const add=(ic,t,v)=>{if(v)R.push(`<div class="dev"><span class="ic">${I(ic,20)}</span><div><b>${t}</b><span class="mut">${E(v)}</span></div></div>`)};
 const art=[...(d.artists||[]),...(d.artistsTxt||'').split(',').map(x=>x.trim())].filter(Boolean);
-if(b>1900)add('music','Songs we’ll start from',`${b+13} to ${b+28}, their teens and twenties`);
+if(b>1900)add('music','Songs we’ll start from',`${b+15} to ${b+30}, when they were 15 to 30`);
 add('heart','Wedding song',d.wedding);add('music','Music service',(d.svc||[]).join(', '));add('globe','Languages',[...(d.langs||[]),d.langx].filter(Boolean).join(', '));
 add('users','Favourite artists',art.join(', '));add('leaf','Loved doing',(d.does||[]).join(', '));
 add('ban','Keeping away from',[...(d.avTopics||[]),d.avSongs,d.avMem].filter(Boolean).join(', '));
