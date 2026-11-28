@@ -261,4 +261,5 @@ pulse();if(s.play&&s.dev&&s.hr>=s.max&&cur()){const h=s.hr;s.hr=Math.min(80,s.ma
 setInterval(()=>{if(s.play&&cur()){s.pos+=2.5;if(s.pos>=100)next(1);else{upd()}}tick()},1000);
 build();draw();
 </script>
+<script src="setup.js"></script>
 </body></html>
