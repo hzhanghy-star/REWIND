@@ -1,0 +1,154 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Refrain</title>
+<link href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,600&family=Atkinson+Hyperlegible:wght@400;700&display=swap" rel="stylesheet">
+<style>
+:root{--bg:#E9EEF2;--ink:#17283A;--mute:#5A6B7B;--card:#fff;--line:#CBD6DF;--c:#2B7A88}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--ink);font:18px/1.5 'Atkinson Hyperlegible',system-ui,sans-serif}
+header,main{max-width:760px;margin:auto;padding:12px 16px}
+header{display:flex;gap:8px;flex-wrap:wrap;align-items:center}
+h1{font:600 30px 'Fraunces',Georgia,serif;margin:0 auto 0 0}
+h2{font:600 26px 'Fraunces',Georgia,serif;margin:8px 0 0}h3{margin:0 0 8px}
+select,input,textarea,button{font:inherit;color:inherit}
+select,input,textarea{border:1.5px solid var(--line);border-radius:10px;padding:8px 10px;background:#fff;width:100%}
+select{width:auto}
+button{border:1.5px solid var(--ink);background:#fff;border-radius:10px;padding:10px 14px;cursor:pointer;min-height:44px}
+button:hover{background:#F2F6F9}button:focus-visible,input:focus-visible,select:focus-visible,textarea:focus-visible{outline:3px solid var(--c);outline-offset:2px}
+nav{display:flex;gap:6px;max-width:760px;margin:auto;padding:0 16px}
+nav button{flex:1;border-color:transparent;background:transparent;font-weight:700}
+nav button.on{background:var(--ink);color:#fff}
+.card{background:var(--card);border-radius:18px;padding:18px;margin:12px 0;border:1px solid var(--line);text-align:center}
+.card.l{text-align:left}
+.row,.moods{display:flex;gap:8px;flex-wrap:wrap;justify-content:center;margin:10px 0}
+.chip{border-radius:99px;border-color:var(--c)}.chip.on{background:var(--c);color:#fff}
+.big{width:64px;height:64px;border-radius:50%;background:var(--ink);color:#fff;font-size:22px}
+.big:hover{background:#2c4057}
+canvas{width:260px;height:260px;max-width:100%}
+.tag{display:inline-block;border-radius:99px;padding:0 10px;font-size:15px;font-weight:700;color:#fff}
+.t1{background:#B9741A}.t2{background:#2B7A88}.t3{background:#5B6FD6}
+.q{display:flex;justify-content:space-between;align-items:center;padding:8px 0;border-top:1px solid var(--line);text-align:left}
+.q.now{font-weight:700}
+label{display:block;margin:10px 0 4px;font-weight:700;text-align:left}
+.collage{display:grid;grid-template-columns:repeat(auto-fill,minmax(130px,1fr));gap:12px;padding:10px}
+.collage figure{margin:0;background:#fff;padding:6px 6px 22px;box-shadow:0 2px 8px #0003;transform:rotate(var(--r))}
+.collage img,.collage video{width:100%;height:110px;object-fit:cover;display:block}
+.msg{padding:8px 12px;border-radius:12px;margin:6px 0;max-width:85%;text-align:left}
+.me{background:#DDEBEE;margin-left:auto}.bot{background:#F1ECE0}
+#toast{position:fixed;left:50%;bottom:20px;transform:translateX(-50%);background:var(--ink);color:#fff;padding:10px 16px;border-radius:12px;opacity:0;transition:opacity .25s;pointer-events:none;max-width:90%}
+#toast.on{opacity:1}
+small,.mute{color:var(--mute)}
+@media(prefers-reduced-motion:reduce){*{transition:none!important}}
+</style></head><body>
+<header><h1>Refrain</h1><select id="pt" aria-label="Person" onchange="S.cur=+this.value;song=null;stop();go()"></select>
+<button onclick="addPt()">+ Add person</button>
+<select id="lg" aria-label="Language" onchange="S.lang=this.value;go()"></select></header>
+<nav id="nav"></nav><main id="main"></main><div id="toast" role="status"></div>
+<script>
+const $=s=>document.querySelector(s),esc=s=>String(s==null?'':s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+const KEYS='play setup memories family calm joyful tender lively skip liked upset t1 t2 t3 hr connect quiz save'.split(' ');
+const T={en:'Play|Setup|Memories|Family|Calm|Joyful|Tender|Lively|Skip|Soothed|Upset|Nostalgic|Familiar|Discover|Heart rate|Connect watch|Take the quiz|Save',
+es:'Reproducir|Configurar|Recuerdos|Familia|Calma|Alegre|Tierno|Animado|Saltar|Tranquilo|Molesto|Nostálgica|Conocida|Descubrir|Pulso|Conectar reloj|Hacer el cuestionario|Guardar',
+fr:'Écouter|Réglages|Souvenirs|Famille|Calme|Joyeux|Tendre|Entraînant|Passer|Apaisé|Troublé|Nostalgique|Familière|Découverte|Pouls|Connecter la montre|Faire le quiz|Enregistrer',
+zh:'播放|设置|回忆|家人|平静|欢快|温柔|活力|跳过|平静了|不安|怀旧|熟悉|新发现|心率|连接手表|做测验|保存',
+ko:'재생|설정|추억|가족|차분|즐거움|따뜻함|활기|건너뛰기|편안해함|불안해함|추억의 곡|익숙한 곡|새로운 곡|심박수|워치 연결|퀴즈 풀기|저장'};
+const LN={en:'English',es:'Español',fr:'Français',zh:'中文',ko:'한국어'};
+const t=k=>(T[S.lang]||T.en).split('|')[KEYS.indexOf(k)];
+const MC={calm:'#2B7A88',joyful:'#C98A1B',tender:'#B8506A',lively:'#5B6FD6'};
+const SONGS=[['Moon River','Andy Williams',1961,'Jazz','tender'],['What a Wonderful World','Louis Armstrong',1967,'Jazz','calm'],['Fly Me to the Moon','Frank Sinatra',1964,'Jazz','joyful'],['Unchained Melody','Righteous Brothers',1965,'Pop','tender'],['Stand By Me','Ben E. King',1961,'Pop','calm'],['Dancing Queen','ABBA',1976,'Pop','lively'],['Let It Be','The Beatles',1970,'Rock','calm'],["Don't Stop Believin'",'Journey',1981,'Rock','lively'],['Take Me Home, Country Roads','John Denver',1971,'Country','joyful'],['Over the Rainbow','Judy Garland',1939,'Classic','tender'],['La Vie en Rose','Édith Piaf',1947,'Classic','calm'],['Time After Time','Cyndi Lauper',1984,'Pop','tender'],['Wonderwall','Oasis',1995,'Rock','joyful'],['Come Away With Me','Norah Jones',2002,'Jazz','calm'],['Hit the Road Jack','Ray Charles',1961,'Jazz','lively'],["Blowin' in the Wind",'Bob Dylan',1963,'Folk','calm']];
+const GEN=['Jazz','Pop','Rock','Country','Classic','Folk'];
+const newPt=n=>({name:n,birth:'',genres:[],wedding:'',fav:'',city:'',colors:'',scents:'',movies:'',mem:'',rx:{},kin:[]});
+let S;try{S=JSON.parse(localStorage.getItem('refrain'))}catch(e){}
+S=S||{lang:'en',cur:0,mood:'calm',tab:'play',pts:[Object.assign(newPt('Margaret'),{birth:'1944-05-12',genres:['Jazz','Pop'],wedding:'Unchained Melody',city:'Waterloo',colors:'soft blue',scents:'lavender',movies:'Casablanca'})]};
+const save=()=>{try{localStorage.setItem('refrain',JSON.stringify(S))}catch(e){}},P=()=>S.pts[S.cur];
+let photos=[],memos=[],chat=[{b:1,m:"Hi! I'm the design helper. Ask me about collage layouts, colours or fonts."}],qz=null,ac,an,timer,playing=false,song=null,qi=0,hr=72,spike=0,real=0,lastSkip=0;
+
+/* ranking: 1 nostalgic (teen/young-adult years or named favourites), 2 familiar genre, 3 unfamiliar */
+function tier(s,p){const b=p.birth?+p.birth.slice(0,4):0,x=(p.wedding+' '+p.fav).toLowerCase();
+ if(x.includes(s[0].toLowerCase())||(b&&s[2]>=b+13&&s[2]<=b+28))return 1;return p.genres.includes(s[3])?2:3}
+function queue(){const p=P();let l=SONGS.filter(s=>s[4]===S.mood);if(l.length<3)l=SONGS.slice();
+ l=l.filter(s=>(p.rx[s[0]]||0)>-2).map(s=>({s,t:tier(s,p),r:p.rx[s[0]]||0}));
+ return l.sort((a,b)=>(a.t*10-a.r*5)-(b.t*10-b.r*5))}
+
+/* synthesized demo audio: swap for Spotify / Apple Music / licensed audio later */
+const SC={calm:[0,4,7,11],joyful:[0,4,7,12],tender:[0,3,7,10],lively:[0,4,7,9]},BPM={calm:70,tender:60,joyful:100,lively:130};
+function start(s){stop();ac=ac||new AudioContext();if(!an){an=ac.createAnalyser();an.fftSize=128;an.connect(ac.destination)}
+ const root=196*Math.pow(2,(s[0].length*3%7)/12);let i=0;song=s;playing=true;
+ timer=setInterval(()=>{const n=SC[s[4]][i%4]+(i++%8<4?0:5),o=ac.createOscillator(),g=ac.createGain(),n0=ac.currentTime;
+  o.type='triangle';o.frequency.value=root*Math.pow(2,n/12);g.gain.setValueAtTime(.0001,n0);g.gain.exponentialRampToValueAtTime(.18,n0+.05);g.gain.exponentialRampToValueAtTime(.0001,n0+1.4);
+  o.connect(g);g.connect(an);o.start();o.stop(n0+1.5)},60000/BPM[s[4]]);go()}
+function stop(){clearInterval(timer);playing=false}
+const toggle=()=>playing?(stop(),go()):start(song||queue()[0].s);
+function next(){const q=queue();qi=(qi+1)%q.length;start(q[qi].s)}
+function log(v){if(!song)return;const p=P();p.rx[song[0]]=(p.rx[song[0]]||0)+v;save();toast(v>0?'Logged: soothed. Will keep in rotation.':'Logged: upset. Will play it less.');if(v<0&&playing)next();else go()}
+function mood(m){S.mood=m;qi=0;song=null;const was=playing;stop();save();if(was)start(queue()[0].s);else go()}
+
+/* heart rate: Web Bluetooth if available, else simulated */
+async function connect(){try{const d=await navigator.bluetooth.requestDevice({filters:[{services:['heart_rate']}]}),sv=await(await d.gatt.connect()).getPrimaryService('heart_rate'),ch=await sv.getCharacteristic('heart_rate_measurement');await ch.startNotifications();real=1;
+ ch.addEventListener('characteristicvaluechanged',e=>{const v=e.target.value;hr=v.getUint8(0)&1?v.getUint16(1,true):v.getUint8(1)});toast('Watch connected')}catch(e){toast('No Bluetooth device found. Using simulated heart rate.')}}
+setInterval(()=>{if(!real){spike=Math.max(0,spike-6);hr=Math.round(72+Math.sin(Date.now()/4000)*4+spike)}
+ const e=$('#hr');if(e)e.textContent=hr;
+ if(playing&&hr>100&&Date.now()-lastSkip>10000){lastSkip=Date.now();spike=0;toast('Heart rate '+hr+' bpm. Skipping to something gentler.');log(-1)}},1000);
+
+function draw(){const c=$('#cv');if(c){const x=c.getContext('2d'),w=c.width,d=new Uint8Array(64);if(an&&playing)an.getByteFrequencyData(d);
+ x.clearRect(0,0,w,w);x.strokeStyle=MC[S.mood];x.lineWidth=6;x.lineCap='round';
+ for(let i=0;i<64;i++){const a=i/64*6.283,r=72+d[i]*.4;x.globalAlpha=.3+d[i]/350;x.beginPath();x.moveTo(w/2+Math.cos(a)*62,w/2+Math.sin(a)*62);x.lineTo(w/2+Math.cos(a)*r,w/2+Math.sin(a)*r);x.stroke()}}
+ requestAnimationFrame(draw)}
+
+function toast(m){const e=$('#toast');e.textContent=m;e.classList.add('on');clearTimeout(e.h);e.h=setTimeout(()=>e.classList.remove('on'),3200)}
+function addPt(){const n=prompt('Name of the person you care for?');if(n){S.pts.push(newPt(n));S.cur=S.pts.length-1;stop();song=null;S.tab='setup';save();go()}}
+const set=(k,v)=>{P()[k]=v;save()};
+function gen(g){const a=P().genres,i=a.indexOf(g);i<0?a.push(g):a.splice(i,1);save();go()}
+
+/* views */
+function vPlay(){const p=P(),q=queue(),n=song||q[0].s,tt=tier(n,p),b=p.birth?+p.birth.slice(0,4):0;
+ return `<section class=card><div class=moods>${Object.keys(MC).map(m=>`<button class="chip ${S.mood==m?'on':''}" style="--c:${MC[m]}" onclick="mood('${m}')">${t(m)}</button>`).join('')}</div>
+ <canvas id=cv width=300 height=300></canvas><h2>${esc(n[0])}</h2><p>${esc(n[1])}, ${n[2]} <span class="tag t${tt}">${t('t'+tt)}</span></p>
+ <div class=row><button class=big onclick=toggle() aria-label=Play>${playing?'❚❚':'▶'}</button><button onclick=next()>${t('skip')}</button><button onclick=log(1)>${t('liked')}</button><button onclick=log(-1)>${t('upset')}</button></div>
+ <div class=row>♥ ${t('hr')}: <b id=hr>${hr}</b> bpm <button onclick=connect()>${t('connect')}</button><button onclick="spike=40">Test stress spike</button></div>
+ <small>Demo audio is synthesized. A reading above 100 bpm skips the song.</small></section>
+ <section class="card l"><h3>${esc(p.name)}'s queue</h3><small>${b?`Looking at music from ${b+13} to ${b+28}`:'Birthdate unknown, using genres'}${p.city?', around '+esc(p.city):''}</small>
+ ${q.map((x,i)=>`<div class="q ${song&&song[0]==x.s[0]?'now':''}"><span>${esc(x.s[0])}<br><small>${esc(x.s[1])}${x.r?(x.r>0?', soothed '+x.r+'x':', upset'):''}</small></span><span class="tag t${x.t}">${t('t'+x.t)}</span></div>`).join('')}</section>`}
+function vSetup(){const p=P();
+ if(qz)return vQuiz();
+ return `<section class="card l"><h3>About ${esc(p.name)}</h3>
+ <label>Name</label><input value="${esc(p.name)}" oninput="set('name',this.value)">
+ <label>Birthdate</label><input type=date value="${p.birth}" onchange="set('birth',this.value);go()">
+ <label>City they grew up in</label><input value="${esc(p.city)}" oninput="set('city',this.value)">
+ <label>Music they love</label><div class=row style="justify-content:flex-start">${GEN.map(g=>`<button class="chip ${p.genres.includes(g)?'on':''}" onclick="gen('${g}')">${g}</button>`).join('')}</div>
+ <label>Do they remember their wedding song?</label><input value="${esc(p.wedding)}" oninput="set('wedding',this.value)" placeholder="Leave blank if unknown">
+ <label>A favourite song</label><input value="${esc(p.fav)}" oninput="set('fav',this.value)">
+ <div class=row><button onclick="qz={i:0};go()">${t('quiz')}</button><button onclick="S.tab='play';go()">${t('save')}</button></div>
+ <small>Not sure about any of this? The quiz finds the right era and genres with multiple-choice questions.</small></section>`}
+const QS=[['Which music did they dance to when young?',[['Big band and crooners',1932],['Early rock and roll',1943],['The Beatles and Motown',1950],['Disco and 80s pop',1962]]],['What do they hum along to?',[['Jazz standards','Jazz'],['Pop hits','Pop'],['Rock','Rock'],['Country or folk','Country']]]];
+function vQuiz(){const q=QS[qz.i];return `<section class=card><h3>Question ${qz.i+1} of ${QS.length}</h3><p>${q[0]}</p><div class=moods style="flex-direction:column">${q[1].map((o,j)=>`<button onclick="ans(${j})">${o[0]}</button>`).join('')}<button onclick="ans(-1)">Not sure</button></div></section>`}
+function ans(j){const p=P();if(j>=0){const v=QS[qz.i][1][j][1];if(qz.i==0&&!p.birth)p.birth=v+'-06-01';else if(!p.genres.includes(v))p.genres.push(v)}
+ if(++qz.i>=QS.length){qz=null;S.tab='play';song=null;toast('Thanks. Queue updated from the answers.')}save();go()}
+function vMem(){const p=P();
+ return `<section class="card l"><h3>Favourites</h3>${[['colors','Colours'],['scents','Scents and smells'],['movies','Movies and shows']].map(f=>`<label>${f[1]}</label><input value="${esc(p[f[0]])}" oninput="set('${f[0]}',this.value)">`).join('')}
+ <label>A favourite memory</label><textarea rows=3 oninput="set('mem',this.value)">${esc(p.mem)}</textarea></section>
+ <section class="card l"><h3>Memory collage</h3><input type=file accept="image/*,video/*" multiple onchange="addPh(this.files)">
+ <div class=collage>${photos.map((f,i)=>`<figure style="--r:${(i*7%9)-4}deg">${f.v?`<video src="${f.u}" muted loop onmouseover="this.play()" onmouseout="this.pause()"></video>`:`<img src="${f.u}" alt="">`}</figure>`).join('')||'<small>Add photos or videos to build a collage.</small>'}</div></section>
+ <section class="card l"><h3>Design helper</h3><div id=chat>${chat.map(m=>`<div class="msg ${m.b?'bot':'me'}">${esc(m.m)}</div>`).join('')}</div>
+ <div class=row><input id=ci placeholder="Ask about layout, colours, fonts" onkeydown="if(event.key=='Enter')send()" style="flex:1"><button onclick=send()>Send</button></div><small>Scripted for the demo. Connect an AI API for real answers.</small></section>`}
+function addPh(fs){[...fs].forEach(f=>photos.push({u:URL.createObjectURL(f),v:f.type.startsWith('video')}));go()}
+function send(){const i=$('#ci'),q=i.value.trim();if(!q)return;chat.push({m:q});const l=q.toLowerCase(),p=P();
+ chat.push({b:1,m:/colou?r/.test(l)?`Try a palette built around ${p.colors||'soft blues'}. Keep backgrounds calm and text high-contrast.`:/font|text/.test(l)?'Use large type (20px or more) with short captions, like "Our wedding, 1966".':/layout|collage|grid/.test(l)?'Three photos per row, one decade per row, and one larger hero photo from their favourite memory.':'Tell me what you want to change: layout, colours or fonts?'});go()}
+let rec,chunks=[];
+function vFam(){const p=P();
+ return `<section class="card l"><h3>Share ${esc(p.name)}'s profile</h3><div class=row style="justify-content:flex-start"><input id=kn placeholder="Family member's name" style="flex:1"><button onclick="inv()">Invite</button></div>
+ ${p.kin.map(k=>`<div class=q><span>${esc(k)}</span><small>Can add songs and voice memos</small></div>`).join('')}</section>
+ <section class="card l"><h3>Voice memos</h3><p class=mute>Record a family member singing or sharing a song memory.</p><button id=rb onclick=recToggle()>● Record</button>
+ ${memos.map(m=>`<div class=q><audio controls src="${m}"></audio></div>`).join('')}</section>`}
+function inv(){const v=$('#kn').value.trim();if(v){P().kin.push(v);save();toast('Invite sent to '+v+' (demo)');go()}}
+async function recToggle(){if(rec&&rec.state=='recording'){rec.stop();return}
+ try{const s=await navigator.mediaDevices.getUserMedia({audio:true});rec=new MediaRecorder(s);chunks=[];rec.ondataavailable=e=>chunks.push(e.data);
+ rec.onstop=()=>{memos.push(URL.createObjectURL(new Blob(chunks)));s.getTracks().forEach(x=>x.stop());go()};rec.start();$('#rb').textContent='■ Stop'}catch(e){toast('Microphone not available')}}
+
+function go(){const nav=$('#nav');nav.innerHTML=[['play','play'],['setup','setup'],['mem','memories'],['fam','family']].map(x=>`<button class="${S.tab==x[0]?'on':''}" onclick="S.tab='${x[0]}';save();go()">${t(x[1])}</button>`).join('');
+ $('#pt').innerHTML=S.pts.map((p,i)=>`<option value=${i} ${i==S.cur?'selected':''}>${esc(p.name)}</option>`).join('');
+ $('#lg').innerHTML=Object.keys(LN).map(k=>`<option value=${k} ${k==S.lang?'selected':''}>${LN[k]}</option>`).join('');
+ const f=document.activeElement,id=f&&f.id;
+ $('#main').innerHTML={play:vPlay,setup:vSetup,mem:vMem,fam:vFam}[S.tab]()}
+go();draw();
+</script></body></html>
