@@ -3,6 +3,7 @@
 **Play the memories back.**
 
 **Link to prototype:** https://hzhanghy-star.github.io/REWIND/
+**Link to slides:** https://docs.google.com/presentation/d/1ML7cKXOBnaJBdvqBAQKehM3IBuGGoe96FxJl7ey_PBw/edit?usp=sharing
 
 Rewind is a personalized music and memory-sharing application designed to help people living with Alzheimer's reconnect with the moments that shaped who they are, while simplifying daily caregiving.
 
